@@ -1,5 +1,6 @@
 (define (problem truck-3)
 (:domain Trucks)
+
 (:objects
 	truck1 - truck
 	package1 - package
@@ -21,7 +22,19 @@
 	t8 - time
 	t9 - time
 	a1 - truckarea
-	a2 - truckarea)
+	a2 - truckarea
+	d18 - mile
+	d22 - mile
+	d31 - mile
+	s40 - mph
+	s55 - mph
+	c6 - gridcoord
+	c15 - gridcoord
+	c19 - gridcoord
+	c24 - gridcoord
+	c32 - gridcoord
+	c36 - gridcoord
+)
 
 (:init
 	(at truck1 l2)
@@ -93,15 +106,71 @@
 	(next t5 t6)
 	(next t6 t7)
 	(next t7 t8)
-	(next t8 t9))
+	(next t8 t9)
+	(loc-x l1 c32)
+	(loc-y l1 c36)
+	(loc-x l2 c24)
+	(loc-y l2 c15)
+	(loc-x l3 c6)
+	(loc-y l3 c19)
+	(road-distance l1 l2 d22)
+	(road-speed l1 l2 s40)
+	(road-span l1 l2 t0 t1)
+	(road-span l1 l2 t1 t2)
+	(road-span l1 l2 t2 t3)
+	(road-span l1 l2 t3 t4)
+	(road-span l1 l2 t4 t5)
+	(road-span l1 l2 t5 t6)
+	(road-span l1 l2 t6 t7)
+	(road-span l1 l2 t7 t8)
+	(road-span l1 l2 t8 t9)
+	(road-distance l1 l3 d31)
+	(road-speed l1 l3 s55)
+	(road-span l1 l3 t0 t1)
+	(road-span l1 l3 t1 t2)
+	(road-span l1 l3 t2 t3)
+	(road-span l1 l3 t3 t4)
+	(road-span l1 l3 t4 t5)
+	(road-span l1 l3 t5 t6)
+	(road-span l1 l3 t6 t7)
+	(road-span l1 l3 t7 t8)
+	(road-span l1 l3 t8 t9)
+	(road-distance l2 l1 d22)
+	(road-speed l2 l1 s40)
+	(road-span l2 l1 t0 t1)
+	(road-span l2 l1 t1 t2)
+	(road-span l2 l1 t2 t3)
+	(road-span l2 l1 t3 t4)
+	(road-span l2 l1 t4 t5)
+	(road-span l2 l1 t5 t6)
+	(road-span l2 l1 t6 t7)
+	(road-span l2 l1 t7 t8)
+	(road-span l2 l1 t8 t9)
+	(road-distance l2 l3 d18)
+	(road-speed l2 l3 s55)
+	(zero-time-road l2 l3)
+	(road-distance l3 l1 d31)
+	(road-speed l3 l1 s55)
+	(road-span l3 l1 t0 t1)
+	(road-span l3 l1 t1 t2)
+	(road-span l3 l1 t2 t3)
+	(road-span l3 l1 t3 t4)
+	(road-span l3 l1 t4 t5)
+	(road-span l3 l1 t5 t6)
+	(road-span l3 l1 t6 t7)
+	(road-span l3 l1 t7 t8)
+	(road-span l3 l1 t8 t9)
+	(road-distance l3 l2 d18)
+	(road-speed l3 l2 s55)
+	(zero-time-road l3 l2)
+)
 
 (:goal (and 
 	(at-destination package1 l2)
 	(delivered package2 l2 t3)
 	(at-destination package3 l3)
 	(at-destination package4 l3)
-	(at-destination package5 l3)))
-
-
+	(at-destination package5 l3)
+))
 
 )

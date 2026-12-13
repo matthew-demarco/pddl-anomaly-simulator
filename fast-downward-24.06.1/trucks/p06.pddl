@@ -1,5 +1,6 @@
 (define (problem truck-6)
 (:domain Trucks)
+
 (:objects
 	truck1 - truck
 	package1 - package
@@ -27,7 +28,20 @@
 	t11 - time
 	t12 - time
 	a1 - truckarea
-	a2 - truckarea)
+	a2 - truckarea
+	d21 - mile
+	d24 - mile
+	d26 - mile
+	s40 - mph
+	s55 - mph
+	s65 - mph
+	c1 - gridcoord
+	c4 - gridcoord
+	c14 - gridcoord
+	c15 - gridcoord
+	c23 - gridcoord
+	c29 - gridcoord
+)
 
 (:init
 	(at truck1 l1)
@@ -138,7 +152,54 @@
 	(next t8 t9)
 	(next t9 t10)
 	(next t10 t11)
-	(next t11 t12))
+	(next t11 t12)
+	(loc-x l1 c23)
+	(loc-y l1 c4)
+	(loc-x l2 c15)
+	(loc-y l2 c29)
+	(loc-x l3 c1)
+	(loc-y l3 c14)
+	(road-distance l1 l2 d26)
+	(road-speed l1 l2 s55)
+	(zero-time-road l1 l2)
+	(road-distance l1 l3 d24)
+	(road-speed l1 l3 s40)
+	(road-span l1 l3 t0 t1)
+	(road-span l1 l3 t1 t2)
+	(road-span l1 l3 t2 t3)
+	(road-span l1 l3 t3 t4)
+	(road-span l1 l3 t4 t5)
+	(road-span l1 l3 t5 t6)
+	(road-span l1 l3 t6 t7)
+	(road-span l1 l3 t7 t8)
+	(road-span l1 l3 t8 t9)
+	(road-span l1 l3 t9 t10)
+	(road-span l1 l3 t10 t11)
+	(road-span l1 l3 t11 t12)
+	(road-distance l2 l1 d26)
+	(road-speed l2 l1 s55)
+	(zero-time-road l2 l1)
+	(road-distance l2 l3 d21)
+	(road-speed l2 l3 s65)
+	(zero-time-road l2 l3)
+	(road-distance l3 l1 d24)
+	(road-speed l3 l1 s40)
+	(road-span l3 l1 t0 t1)
+	(road-span l3 l1 t1 t2)
+	(road-span l3 l1 t2 t3)
+	(road-span l3 l1 t3 t4)
+	(road-span l3 l1 t4 t5)
+	(road-span l3 l1 t5 t6)
+	(road-span l3 l1 t6 t7)
+	(road-span l3 l1 t7 t8)
+	(road-span l3 l1 t8 t9)
+	(road-span l3 l1 t9 t10)
+	(road-span l3 l1 t10 t11)
+	(road-span l3 l1 t11 t12)
+	(road-distance l3 l2 d21)
+	(road-speed l3 l2 s65)
+	(zero-time-road l3 l2)
+)
 
 (:goal (and 
 	(at-destination package1 l2)
@@ -148,8 +209,7 @@
 	(delivered package5 l3 t9)
 	(at-destination package6 l3)
 	(delivered package7 l2 t12)
-	(delivered package8 l1 t12)))
-
-
+	(delivered package8 l1 t12)
+))
 
 )
