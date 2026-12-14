@@ -67,6 +67,15 @@ def create_manual_event(
                     f"No active road exists between {from_loc} and {to_loc}."
                 )
 
+            remaining = set(state.connections)
+            remaining.discard((from_loc, to_loc))
+            remaining.discard((to_loc, from_loc))
+            if not AnomalyGenerator._is_connected(state.all_locations, remaining):
+                raise ValueError(
+                    f"Closing {from_loc}-{to_loc} would cut off part of the map, "
+                    "so no replan is possible. Pick another road."
+                )
+
             description = f"Road between {from_loc} and {to_loc} has closed."
 
         elif anomaly_type == AnomalyType.TRUCK_BREAKDOWN:

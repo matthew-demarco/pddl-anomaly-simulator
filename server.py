@@ -358,11 +358,9 @@ class Handler(SimpleHTTPRequestHandler):
 
         # Random anomalies (off unless anomaly_chance > 0)
         try:
-            # Create-anomaly panel runs (request has "model") always use 100%.
+            # Only the anomalies the user scheduled run, unless a chance is given.
             if req.get("preview"):
                 anomaly_chance = 0.0
-            elif req.get("model") is not None:
-                anomaly_chance = 1.0
             else:
                 anomaly_chance = max(0.0, min(1.0, float(req.get("anomaly_chance", 0.0) or 0.0)))
             max_anomalies = int(req.get("max_anomalies", 5) or 5)
