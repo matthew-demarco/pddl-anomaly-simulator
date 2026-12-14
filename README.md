@@ -244,7 +244,7 @@ In the problems, `truck1`, `package1`, `l1` and `t1` are planning objects (a tru
 
 ## Credits
 
-**Collaboration:** developed with Git branches and pull requests. Matthew DeMarco, Tomas Conrad and Leyla Dibra contributed  to this project, which was developed with Git branches and pull requests.
+**Collaboration:** Matthew DeMarco, Tomas Conrad, and Leyla Dibra contributed  to this project, which was developed with Git branches and pull requests.
 
 **Third-party components:** [Fast Downward](https://www.fast-downward.org/) 24.06.1 and the Trucks-domain PDDL benchmark problems are external components and are not part of my original work.
 
