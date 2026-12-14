@@ -3,5 +3,8 @@ __pycache__/
 .drafts/
 .planner-output/
 .fast-downward-path
-fd_config.json
 .venv/
+pythonEnvironment/
+sas_plan
+*.gif
+.DS_Store

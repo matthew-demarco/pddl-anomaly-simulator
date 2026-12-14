@@ -21,16 +21,10 @@ Endpoints:
     POST /api/fd-path              {"path": ...} validate and save to .fast-downward-path
     GET|POST /api/fd-search        look for Fast Downward on this computer and save it
     POST /api/run                  run a simulation, return snapshots + plans + log + summary
-
-The original request/response fields are still accepted, so an older page
-keeps working: /api/run takes "anomalies" as "road_closure:3:l2:l3" strings
-plus "anomaly_chance", "seed", "max_anomalies"; with no "plan_source" the
-plan is generated, as before.
     GET  /api/problem-text/{id}    the raw .pddl text of a problem (for the Create-problem panel)
     POST /api/pddl/parse           {"text"} read a .pddl into the panel's form fields
     POST /api/pddl/check           {"model", "anomalies"} validate the form, return the .pddl text it would write
     POST /api/pddl/save            {"model", "filename"} write the form as a .pddl into the problems folder
-    POST /api/run                  also accepts {"model": ...} to run the panel's problem directly
     POST /api/upload-problem       {"filename", "text"} save a .pddl (upgraded if needed)
     POST /api/upload-plan          {"filename", "text"} save a .plan into plans/
 """

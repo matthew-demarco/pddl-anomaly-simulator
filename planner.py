@@ -4,8 +4,6 @@ Fast Downward Planner Integration.
 Finds Fast Downward, invokes it to solve a PDDL problem, and parses the
 resulting plan. Plans can also be loaded from pre-made files (parse_plan).
 """                                                                         # Explains that this module runs Fast Downward and converts the resulting plan into simulator actions.
-
-import json                                                                  # Reads the optional fd_config.json written by the Tkinter GUI / older browser page.
 import os                                                                    # Imports operating-system utilities for environment variables and OS detection.
 import time                                                                  # Bounds the disk search for Fast Downward.
 import subprocess                                                            # Allows the simulator to launch Fast Downward as an external command-line process.
@@ -25,13 +23,10 @@ _THIS_DIR = Path(__file__).resolve().parent                                  # F
 FAST_DOWNWARD_DIR = _THIS_DIR / "fast-downward-24.06.1"                     # The Fast Downward installation bundled beside the simulator files.
 FAST_DOWNWARD_SCRIPT = FAST_DOWNWARD_DIR / "fast-downward.py"               # The Python script used to start Fast Downward.
 FAST_DOWNWARD_CONFIG = _THIS_DIR / ".fast-downward-path"                    # One-line file holding a saved path (written by configure_fast_downward.py or the browser).
-FAST_DOWNWARD_JSON_CONFIG = _THIS_DIR / "fd_config.json"                    # {"fast_downward_dir": ...} (Tomas's config file; still honored).
 FAST_DOWNWARD_ENV_VAR = "FAST_DOWNWARD_PATH"                                # Environment variable that overrides the saved path.
 FAST_DOWNWARD_DIR_ENV_VAR = "FAST_DOWNWARD_DIR"                             # Same, folder form (Tomas's name; still honored).
 PLANNER_OUTPUT_DIR = _THIS_DIR / ".planner-output"                          # Project-owned folder for generated plan files (keeps the Fast Downward folder clean).
 
-# Extra places checked automatically when nothing is configured and the bundled
-# copy is not usable on this operating system.
 _FD_CANDIDATES = [
     _THIS_DIR / "fast-downward",
     _THIS_DIR / "downward",
@@ -80,12 +75,6 @@ def validate_fast_downward_installation(script_path: Path) -> tuple[bool, str]:
         f"Fast Downward is not compiled for this system. Missing: {binary_path}"
     )
 
-
-def _looks_like_fast_downward(path: Path) -> bool:
-    """True when the folder holds a fast-downward.py that can run on this OS (kept for older callers)."""
-    return validate_fast_downward_installation(Path(path) / "fast-downward.py")[0]
-
-
 # Folders never worth descending into while searching the disk for Fast Downward.
 _SEARCH_SKIP = {
     "appdata", "node_modules", ".git", "__pycache__", "windows", "program files",
@@ -112,7 +101,7 @@ def search_fast_downward(max_seconds: float = 25.0) -> Optional[Path]:
                         if entry.is_dir(follow_symlinks=False):
                             if entry.name.lower() not in _SEARCH_SKIP and depth < max_depth:
                                 stack.append((Path(entry.path), depth + 1))
-                        elif entry.name == "fast-downward.py" and _looks_like_fast_downward(folder):
+                        elif entry.name == "fast-downward.py" and validate_fast_downward_installation(Path(folder) / "fast-downward.py")[0]:
                             return folder
             except (PermissionError, OSError):
                 continue
@@ -120,20 +109,12 @@ def search_fast_downward(max_seconds: float = 25.0) -> Optional[Path]:
 
 
 def _saved_path() -> Optional[str]:
-    """A path saved in .fast-downward-path, or else in fd_config.json."""
+    """A path saved in .fast-downward-path, if any."""
     if FAST_DOWNWARD_CONFIG.is_file():
         saved = FAST_DOWNWARD_CONFIG.read_text(encoding="utf-8").strip()
         if saved:
             return saved
-    if FAST_DOWNWARD_JSON_CONFIG.is_file():
-        try:
-            saved = str(json.loads(FAST_DOWNWARD_JSON_CONFIG.read_text(encoding="utf-8")).get("fast_downward_dir", "")).strip()
-        except (json.JSONDecodeError, OSError, AttributeError):
-            saved = ""
-        if saved:
-            return saved
     return None
-
 
 def find_fast_downward() -> Optional[Path]:
     """Return the first usable fast-downward.py among the bundled copy and common folders."""
@@ -147,7 +128,7 @@ def find_fast_downward() -> Optional[Path]:
 
 def resolve_fast_downward_script(explicit_path: Optional[str] = None) -> Path:
     """Choose Fast Downward: CLI path, FAST_DOWNWARD_PATH / FAST_DOWNWARD_DIR,
-    .fast-downward-path / fd_config.json, then the bundled copy or common folders.
+    .fast-downward-path, then the bundled copy or common folders.
 
     An explicit path, the environment variable, or a saved path is always
     returned as-is (even if broken) so the user sees an error about the path
@@ -168,11 +149,6 @@ def resolve_fast_downward_script(explicit_path: Optional[str] = None) -> Path:
     return find_fast_downward() or FAST_DOWNWARD_SCRIPT
 
 
-def resolve_fast_downward_dir() -> Path:
-    """Folder form of resolve_fast_downward_script() (kept for older callers)."""
-    return resolve_fast_downward_script().parent
-
-
 def fast_downward_status(explicit_path: Optional[str] = None) -> Dict[str, object]:
     """Summarize which Fast Downward will be used and whether it works (for the UI and check_setup)."""
     script = resolve_fast_downward_script(explicit_path)
@@ -183,10 +159,8 @@ def fast_downward_status(explicit_path: Optional[str] = None) -> Dict[str, objec
         source = f"{FAST_DOWNWARD_ENV_VAR} environment variable"
     elif os.environ.get(FAST_DOWNWARD_DIR_ENV_VAR):
         source = f"{FAST_DOWNWARD_DIR_ENV_VAR} environment variable"
-    elif FAST_DOWNWARD_CONFIG.is_file() and FAST_DOWNWARD_CONFIG.read_text(encoding="utf-8").strip():
-        source = ".fast-downward-path"
     elif _saved_path():
-        source = "fd_config.json"
+        source = ".fast-downward-path"
     else:
         source = "automatic"
     return {"ok": ok, "message": message, "script": str(script), "source": source}

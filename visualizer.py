@@ -260,7 +260,6 @@ def main():
         max_anomalies=args.max_anomalies,
         scheduled_anomalies=args.anomaly,
         search=args.search,
-        json_output=False,  # not needed -- we read sim.state_history directly
     )
 
     summary = run["summary"]

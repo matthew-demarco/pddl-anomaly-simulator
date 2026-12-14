@@ -11,11 +11,10 @@ The initial plan comes from one of two sources:
 
 Every state is recorded in self.state_history as a plain dict ("snapshot"),
 including one frame per hour while a truck drives a multi-hour road. The
-browser app (server.py) reads state_history directly; the Tkinter GUI reads
-the same snapshots as @@MAP_STATE@@ JSON lines when json_output is on.
+browser app (server.py) reads state_history directly; browser app (server.py) and 
+visualizer.py read state_history directly.
 """
 
-import json
 import os
 import shutil
 import tempfile
@@ -92,7 +91,6 @@ class Simulator:
         search: str = "eager_greedy([ff()])",
         fast_downward_script: Optional[str] = None,
         export_states_dir: Optional[str] = None,
-        json_output: bool = False,
         save_plan_path: Optional[str] = None,
     ):
         self.domain_path = str(Path(domain_path).resolve())
@@ -102,7 +100,6 @@ class Simulator:
         self.search = search
         self.fast_downward_script = fast_downward_script
         self.export_states_dir = export_states_dir
-        self.json_output = json_output
         self.verbose = verbose
         self.anomaly_chance = anomaly_chance
 
@@ -145,9 +142,8 @@ class Simulator:
             tuple(sorted(c)) for c in self.state.connections
         }
 
-        # In-memory snapshot history, always collected (regardless of
-        # json_output) so a caller holding the Simulator (server.py, a test,
-        # a notebook) can read it directly. self.plans lists every plan used:
+        # In-memory snapshot history, read directly by server.py and
+        # visualizer.py. self.plans lists every plan used:
         # the initial one plus one per replan.
         self.state_history: List[Dict[str, Any]] = []
         self.plans: List[Dict[str, Any]] = []
@@ -250,8 +246,7 @@ class Simulator:
         kind: str = "action",
         extra: Optional[Dict[str, Any]] = None,
     ):
-        """Record a snapshot in self.state_history, and print it as an
-        @@MAP_STATE@@ JSON line when json_output is set (read by gui.py)."""
+        """Record a snapshot in self.state_history."""
         if event is not None:
             self._last_event = event
 
@@ -262,9 +257,6 @@ class Simulator:
             snapshot.update(extra)
 
         self.state_history.append(snapshot)
-
-        if self.json_output:
-            self._log(f"@@MAP_STATE@@{json.dumps(snapshot)}")
 
     def _register_plan(self, plan: List[PlanAction], label: str, source: str):
         self.plans.append({

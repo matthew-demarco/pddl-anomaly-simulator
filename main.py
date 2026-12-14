@@ -21,10 +21,6 @@ from pathlib import Path
 from simulator import Simulator
 from anomalies import AnomalyType, ScheduledAnomaly
 
-try:
-    import run_map                      # HTML run map (formerly visualizer.py)
-except ImportError:
-    run_map = None
 
 # ---------------------------------------------------------------------------
 # Paths
@@ -321,8 +317,6 @@ Examples:
         metavar="VALUE",
         help="Objects used by --anomaly-id (road, truck, package, etc.)",
     )
-    parser.add_argument("--no-map", action="store_true", help="Skip the run map")
-    parser.add_argument("--map-file", type=str, default=None, help="Run map output path")
     parser.add_argument(
         "--verbose", "-v",
         action="store_true",
@@ -359,11 +353,6 @@ Examples:
         type=str,
         default=None,
         help="Directory to save the state of each problem step (e.g. 'state_history')",
-    )
-    parser.add_argument(
-        "--json-output",
-        action="store_true",
-        help="Emit JSON state dynamically for UI parsing",
     )
 
     args = parser.parse_args()
@@ -454,22 +443,8 @@ Examples:
         search=args.search,
         fast_downward_script=fast_downward_script,
         export_states_dir=args.export_states,
-        json_output=args.json_output,
     )
-
-    tee = run_map.TeeCapture(sys.stdout) if run_map else None
-    original_stdout = sys.stdout
-    if tee:
-        sys.stdout = tee
-    try:
-        result = sim.run()
-    finally:
-        sys.stdout = original_stdout
-    if tee and not args.no_map:
-        try:
-            run_map.render(tee.text(), problem_path, out_path=args.map_file)
-        except Exception as exc:
-            print(f"\n  [Visualizer] Map generation failed: {exc}")
+    result = sim.run()
 
     # Exit code
     sys.exit(0 if result.success else 1)
