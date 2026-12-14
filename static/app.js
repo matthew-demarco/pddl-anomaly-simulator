@@ -532,7 +532,7 @@ async function loadProblem(pid) {
     runPlans = planData.plans || [];
     setReplanTicks();
     showFrame(0);
-    play();
+    pause();
 
     const summary = planData.summary || {};
     $("run-status").textContent =

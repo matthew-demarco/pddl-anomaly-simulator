@@ -17,7 +17,8 @@
     <label for="problem">Problem</label>
     <select id="problem"></select>
     <div id="problem-meta" class="hint"></div>
-    <button id="problem-edit" class="secondary">Edit this problem in creator</button>
+    <button id="open-creator" class="secondary">+ New problem</button>
+    <button id="problem-edit" class="secondary">Edit this problem</button>
     <button id="problem-upload" class="secondary">Load .pddl file…</button>
     <input type="file" id="problem-file" accept=".pddl,.txt" hidden>
 
@@ -34,15 +35,12 @@
     </div>
     <label class="check" id="save-plan-row"><input type="checkbox" id="save-plan"> Save generated plan to <span id="save-plan-name">plans/</span></label>
 
-    <div class="hint">Anomalies, saving a .pddl and running a created problem are in the <b>Create problem</b> window.</div>
-
     <label for="fd-path">Fast Downward path (optional)</label>
     <input type="text" id="fd-path" placeholder="C:\path\to\fast-downward">
     <div id="fd-status" class="hint"></div>
     <button id="fd-save" class="secondary">Save FD path</button>
 
     <button id="run" class="primary">▶ Run Simulation</button>
-    <button id="open-creator" class="secondary">✎ Open problem creator</button>
     <div id="run-status" class="hint"></div>
   </aside>
 

@@ -19,8 +19,6 @@
 
   var model;                 // the problem being edited (uid-based so renames are safe)
   var anomalies;             // [{type, step, ...refs}]
-  var chance = 0;            // random anomaly chance, 0-100
-  var seed = "";
   var loadedFrom = null;     // file name the form was filled from (null = built by hand)
   var needsReview = false;   // true right after a load until the PDDL has been looked at
   var lastCheck = { errors: [], warnings: [], text: null, notes: [] };
@@ -218,7 +216,6 @@
   panel.appendChild(head);
   panel.appendChild(body);
   panel.appendChild(foot);
-  document.body.appendChild(toggle);
   document.body.appendChild(panel);
 
   var msgTimer = null;
@@ -251,13 +248,14 @@
   });
 
   var openBtn = document.getElementById("open-creator");
-  if (openBtn) openBtn.addEventListener("click", openPanel);
-
+  if (openBtn) openBtn.addEventListener("click", function () {
+    btnReset.click();
+    openPanel();
+  });
+  
   btnReset.addEventListener("click", function () {
     model = defaults();
     anomalies = [];
-    chance = 0;
-    seed = "";
     initialPlan = null;
     loadedFrom = null;
     needsReview = false;
@@ -367,8 +365,7 @@
     var lines = anomalies.map(anomalyLine);
     post("/api/run", {
       model: toApi(),
-      anomalies: lines,
-      seed: seed ? Number(seed) : null
+      anomalies: lines
     }).then(function (data) {
       var shown = window.TrucksApp ? window.TrucksApp.applyRun(data) : false;
       if (shown) {
@@ -400,7 +397,7 @@
   function sectionHead(title, addLabel, onAdd, disabledReason) {
     var add = null;
     if (addLabel) {
-      add = el("button", { class: "cp-add", type: "button", text: "[+] " + addLabel });
+      add = el("button", { class: "cp-add", type: "button", text: "+ " + addLabel });
       if (disabledReason) { add.disabled = true; add.title = disabledReason; }
       else add.addEventListener("click", onAdd);
     }
@@ -408,7 +405,7 @@
   }
 
   function delButton(label, onDel) {
-    var b = el("button", { class: "cp-del", type: "button", title: "Remove " + label, text: "[-]" });
+    var b = el("button", { class: "cp-del", type: "button", title: "Remove " + label, text: "-" });
     b.addEventListener("click", onDel);
     return b;
   }
@@ -718,7 +715,7 @@
       el("span", { class: "cp-note", text: "one clock shared by all trucks" })));
   };
 
-  /* --- anomalies (moved here from the left-hand tab) --- */
+  /* --- anomalies --- */
 
   var ab = { type: "road_closure", step: "3", pkgName: "package_new1", deadline: "5" };
   var abNewCounter = 1;
@@ -769,7 +766,7 @@
     updateRunButton();
     sections.initial();
     say("Planning the initial plan with Fast Downward (no anomalies)…", true);
-    post("/api/run", { model: toApi(), preview: true, anomalies: [], seed: null
+       post("/api/run", { model: toApi(), preview: true, anomalies: [] }).then(function (data) {
     }).then(function (data) {
       var plan = data.plans && data.plans[0];
       if (plan) { initialPlan = { actions: plan.actions }; say("Initial plan ready. Add anomalies below, then Run simulation.", true); }
@@ -794,19 +791,6 @@
         el("span", { class: "cp-anom", text: anomalyText(a) }),
         delButton("anomaly", function () { anomalies.splice(idx, 1); rerender(null); })));
     });
-
-    // random anomalies
-    var seedIn = el("input", { type: "text", class: "id", placeholder: "seed", value: seed });
-    seedIn.style.width = "70px";
-    seedIn.addEventListener("input", function () {
-      var v = seedIn.value.trim();
-      if (v && !/^\d+$/.test(v)) { seedIn.classList.add("bad"); return; }
-      seedIn.classList.remove("bad");
-      seed = v;
-    });
-    secAnom.appendChild(el("div", { class: "cp-row" },
-      el("span", { class: "cp-lbl", text: "seed" }), seedIn));
-
     // builder
     var err = el("div", { class: "cp-note bad" });
     var fields = el("div", { class: "cp-row" });
@@ -847,7 +831,7 @@
       fields.appendChild(pick.dl);
     }
 
-    var addBtn = el("button", { class: "cp-add", type: "button", text: "[+] add anomaly" });
+    var addBtn = el("button", { class: "cp-add", type: "button", text: "+ add anomaly" });
     addBtn.addEventListener("click", function () {
       err.textContent = "";
       var step = String(ab.step);

@@ -59,7 +59,9 @@
 #cp-head .cp-badge.review { color: #f7dc6f; border-color: #8a7a2a; }
 .cp-icon {
   background: none; border: 1px solid transparent; color: #aab7b8;
-  border-radius: 4px; width: 24px; height: 24px; cursor: pointer; font-size: 13px; line-height: 1;
+  border-radius: 4px; width: 24px; height: 24px; cursor: pointer; font-size: 13px;
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 0; line-height: 1;
 }
 .cp-icon:hover { background: #2e2e2e; border-color: #444; color: #fff; }
 
@@ -75,6 +77,7 @@
 .cp-add {
   background: #243b2f; color: #7fd6a0; border: 1px solid #2f5a44;
   border-radius: 4px; padding: 0 8px; height: 20px; cursor: pointer; font: inherit; font-size: 11px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px; line-height: 1;
 }
 .cp-add:hover:not(:disabled) { background: #2d4d3c; }
 .cp-add:disabled { opacity: .35; cursor: default; }
@@ -88,10 +91,12 @@
 .cp-row .cp-note { color: #8a8a8a; font-size: 11px; margin-left: auto; }
 .cp-row .cp-note.bad { color: #e67e73; }
 
-/* the [-] only appears while hovering (or focusing inside) the row */
+/* the - only appears while hovering (or focusing inside) the row */
 .cp-del {
   margin-left: auto; width: 22px; height: 20px; border-radius: 4px; cursor: pointer;
   background: #3a2424; color: #f1948a; border: 1px solid #6b3a3a; font: inherit; font-size: 12px;
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 0; line-height: 1;
   opacity: 0; pointer-events: none; transition: opacity .12s;
 }
 .cp-row:hover > .cp-del, .cp-row:focus-within > .cp-del { opacity: 1; pointer-events: auto; }
