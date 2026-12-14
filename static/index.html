@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Trucks Grid Visualizer</title>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="create_problem.css">
 </head>
 <body>
 <div id="app">
@@ -16,6 +17,7 @@
     <label for="problem">Problem</label>
     <select id="problem"></select>
     <div id="problem-meta" class="hint"></div>
+    <button id="problem-edit" class="secondary">Edit this problem in creator</button>
     <button id="problem-upload" class="secondary">Load .pddl file…</button>
     <input type="file" id="problem-file" accept=".pddl,.txt" hidden>
 
@@ -32,30 +34,7 @@
     </div>
     <label class="check" id="save-plan-row"><input type="checkbox" id="save-plan"> Save generated plan to <span id="save-plan-name">plans/</span></label>
 
-    <label for="anomaly-chance">Anomaly chance: <span id="chance-value">0%</span></label>
-    <input type="range" id="anomaly-chance" min="0" max="100" value="0">
-
-    <label for="seed">Random seed (optional)</label>
-    <input type="text" id="seed" placeholder="e.g. 42 (empty = random)">
-
-    <label for="anomaly-input">Manual anomalies (one per line)</label>
-    <textarea id="anomaly-input" rows="3"
-      placeholder="road_closure:3:l2:l3&#10;new_delivery:8:package_new1:l2:l3"></textarea>
-    <details id="anomaly-builder">
-      <summary>Add an anomaly from a list…</summary>
-      <label for="ab-type">Type</label>
-      <select id="ab-type">
-        <option value="road_closure">Road closure</option>
-        <option value="truck_breakdown">Truck breakdown</option>
-        <option value="new_delivery">New delivery</option>
-        <option value="deadline_change">Deadline change</option>
-      </select>
-      <label for="ab-step">At step (whole number, 1 or more)</label>
-      <input type="text" id="ab-step" inputmode="numeric" value="3">
-      <div id="ab-fields"></div>
-      <div id="ab-error" class="hint error"></div>
-      <button id="ab-add" class="secondary">Add to list</button>
-    </details>
+    <div class="hint">Anomalies, saving a .pddl and running a created problem are in the <b>Create problem</b> window.</div>
 
     <label for="fd-path">Fast Downward path (optional)</label>
     <input type="text" id="fd-path" placeholder="C:\path\to\fast-downward">
@@ -63,6 +42,7 @@
     <button id="fd-save" class="secondary">Save FD path</button>
 
     <button id="run" class="primary">▶ Run Simulation</button>
+    <button id="open-creator" class="secondary">✎ Open problem creator</button>
     <div id="run-status" class="hint"></div>
   </aside>
 
@@ -119,5 +99,6 @@
 </div>
 
 <script src="app.js"></script>
+<script src="create_problem.js"></script>
 </body>
 </html>

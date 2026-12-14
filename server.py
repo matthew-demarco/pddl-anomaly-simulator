@@ -59,7 +59,16 @@ from planner import (
 )
 from pddl_model import anomaly_lines_valid, model_to_text, text_to_model, validate_model
 from simulator import Simulator, summarize_result
-from tools.upgrade_problems import upgrade_problem_text
+try:
+    from tools.upgrade_problems import upgrade_problem_text
+except ImportError as _err:                                                 # Wrong/missing 'tools' package: give a precise reason instead of a vague error.
+    import sys as _sys
+    raise SystemExit(
+        f"Cannot import the project's tools/ folder ({_err}).\n"
+        f"  - Make sure the tools/ folder (with __init__.py and upgrade_problems.py) was pulled from git.\n"
+        f"  - Run from the project folder: py server.py\n"
+        f"  - If another package named 'tools' is installed: py -m pip uninstall tools"
+    )
 
 ROOT = Path(__file__).resolve().parent
 STATIC_DIR = ROOT / "static"
@@ -304,6 +313,8 @@ class Handler(SimpleHTTPRequestHandler):
             problem_path = DRAFTS_DIR / f"{pid}.pddl"
             problem_path.write_text(text, encoding="utf-8")
             lines = [a.strip() for a in req.get("anomalies", []) if isinstance(a, str) and a.strip()]
+            if req.get("preview"):                         # initial-plan preview: no anomalies at all
+                lines = []
             bad = anomaly_lines_valid(model, lines)
             if bad:
                 raise ValueError(bad[0])
@@ -353,7 +364,13 @@ class Handler(SimpleHTTPRequestHandler):
 
         # Random anomalies (off unless anomaly_chance > 0)
         try:
-            anomaly_chance = max(0.0, min(1.0, float(req.get("anomaly_chance", 0.0) or 0.0)))
+            # Create-anomaly panel runs (request has "model") always use 100%.
+            if req.get("preview"):
+                anomaly_chance = 0.0
+            elif req.get("model") is not None:
+                anomaly_chance = 1.0
+            else:
+                anomaly_chance = max(0.0, min(1.0, float(req.get("anomaly_chance", 0.0) or 0.0)))
             max_anomalies = int(req.get("max_anomalies", 5) or 5)
         except (TypeError, ValueError):
             raise ValueError("Anomaly chance must be a number from 0 to 1.")

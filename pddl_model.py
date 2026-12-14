@@ -28,7 +28,16 @@ from collections import deque
 from typing import Dict, List, Tuple
 
 from pddl_parser import parse_problem_text
-from tools.upgrade_problems import upgrade_problem_text
+try:
+    from tools.upgrade_problems import upgrade_problem_text
+except ImportError as _err:                                                 # Wrong/missing 'tools' package: give a precise reason instead of a vague error.
+    import sys as _sys
+    raise SystemExit(
+        f"Cannot import the project's tools/ folder ({_err}).\n"
+        f"  - Make sure the tools/ folder (with __init__.py and upgrade_problems.py) was pulled from git.\n"
+        f"  - Run from the project folder: py server.py\n"
+        f"  - If another package named 'tools' is installed: py -m pip uninstall tools"
+    )
 
 NAME_RE = re.compile(r"^[a-z][a-z0-9_-]*$")            # scenario name (may use "-")
 OBJ_RE = re.compile(r"^[a-z][a-z0-9_]*$")             # locations, trucks, packages (the parser reads \w only)

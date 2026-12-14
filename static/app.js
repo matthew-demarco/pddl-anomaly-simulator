@@ -16,7 +16,7 @@ let roadMeta = {};              // undirected pair -> {distance, speed, duration
 let currentProblem = null;
 let running = false;
 let problemDetails = {};        // id -> {trucks, packages, locations, upgraded, plan}
-let problemInfo = null;         // /api/problem/{id} response (choices for the anomaly builder)
+let problemInfo = null;         // /api/problem/{id} response
 let runPlans = [];              // plans used in the last run: initial + one per replan
 
 const canvas = $("map");
@@ -438,6 +438,24 @@ async function loadProblems(selectId) {
   loadProblem(first);
 }
 
+// Re-read the problem list (after a save) without loading or running anything.
+async function refreshProblemList() {
+  const res = await fetch("/api/problems");
+  const data = await res.json();
+  problemDetails = data.details || {};
+  const select = $("problem");
+  const keep = select.value;
+  select.innerHTML = "";
+  for (const p of data.problems) {
+    const opt = document.createElement("option");
+    opt.value = p;
+    const d = problemDetails[p];
+    opt.textContent = d && !d.upgraded ? `${p} (no road data)` : p;
+    select.appendChild(opt);
+  }
+  if (data.problems.includes(keep)) select.value = keep;
+}
+
 async function loadProblem(pid) {
   currentProblem = pid;
   const res = await fetch(`/api/problem/${pid}`);
@@ -468,7 +486,6 @@ async function loadProblem(pid) {
   }
   $("save-plan-name").textContent = `plans/${pid}.plan`;
   await loadPlanFiles(snap.default_plan);
-  renderAnomalyBuilder();
   if (snap.problem_note) return;      // the problem must be upgraded before it can run
 
   // Automatically load (or generate) and animate the selected problem's
@@ -530,10 +547,6 @@ async function loadProblem(pid) {
 
 $("problem").addEventListener("change", (e) => loadProblem(e.target.value));
 
-$("anomaly-chance").addEventListener("input", (e) => {
-  $("chance-value").textContent = `${e.target.value}%`;
-});
-
 async function checkFdStatus() {
   const res = await fetch("/api/fd-status");
   const data = await res.json();
@@ -571,84 +584,39 @@ $("fd-save").addEventListener("click", async () => {
 
 $("run").addEventListener("click", async () => {
   if (running) return;
+  if (planSource() === "load" && !$("plan-file-select").value) {
+    $("run-status").textContent = "Choose a plan file, or switch to Generate.";
+    $("run-status").className = "hint error";
+    return;
+  }
   running = true;
   $("run").disabled = true;
   $("run-status").textContent = "Planning and running (can take ~10-60s)...";
   $("run-status").className = "hint";
-
-  const anomalies = $("anomaly-input").value
-    .split("\n")
-    .map(s => s.trim())
-    .filter(Boolean);
-
-  const seedRaw = $("seed").value.trim();
-  if (seedRaw && !/^\d+$/.test(seedRaw)) {
-    $("run-status").textContent = "Random seed must be a whole number (or empty).";
-    $("run-status").className = "hint error";
-    running = false;
-    $("run").disabled = false;
-    return;
-  }
-  if (planSource() === "load" && !$("plan-file-select").value) {
-    $("run-status").textContent = "Choose a plan file, or switch to Generate.";
-    $("run-status").className = "hint error";
-    running = false;
-    $("run").disabled = false;
-    return;
-  }
-  const body = {
-    problem: currentProblem || "p01",
-    plan_source: planSource(),
-    plan: $("plan-file-select").value,
-    save_plan: planSource() === "generate" && $("save-plan").checked,
-    anomaly_chance: Number($("anomaly-chance").value) / 100,
-    seed: seedRaw ? Number(seedRaw) : null,
-    anomalies,
-  };
-
   try {
     const res = await fetch("/api/run", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
+      body: JSON.stringify({
+        problem: currentProblem || "p01",
+        plan_source: planSource(),
+        plan: $("plan-file-select").value,
+        save_plan: planSource() === "generate" && $("save-plan").checked,
+        anomaly_chance: 0,
+        anomalies: [],
+      }),
     });
     const data = await res.json();
-
     if (!res.ok) {
       $("run-status").textContent = data.error || "Run failed.";
       $("run-status").className = "hint error";
       return;
     }
-
-    // Log output
-    const log = $("log");
-    log.textContent = (data.log || []).join("\n");
-    log.scrollTop = log.scrollHeight;
-
-    if (!data.snapshots || !data.snapshots.length) {
-      $("run-status").textContent =
-        `No plan found. ${data.summary.failure_reason || ""}`;
-      $("run-status").className = "hint error";
-      return;
+    applyRun(data);
+    if (data.summary && data.summary.saved_plan) {
+      await loadPlanFiles(data.summary.saved_plan);
+      $("run-status").textContent += ` Plan saved to ${data.summary.saved_plan}.`;
     }
-
-    // reset roads view for the run
-    allKnownEdges = new Set();
-    roadMeta = {};
-    frames = data.snapshots;
-    runPlans = data.plans || [];
-    setReplanTicks();
-    showFrame(0);
-    play();
-    if (data.summary.saved_plan) await loadPlanFiles(data.summary.saved_plan);
-
-    const s = data.summary;
-    $("run-status").textContent =
-      `${s.status} — ${s.actions_executed} actions, ${s.replans_triggered} replan(s), ` +
-      `${s.anomalies.length} anomal${s.anomalies.length === 1 ? "y" : "ies"}. ` +
-      (s.failure_reason ? `Reason: ${s.failure_reason}` : "") +
-      (s.saved_plan ? ` Plan saved to ${s.saved_plan}.` : "");
-    $("run-status").className = s.status === "SUCCESS" ? "hint ok" : "hint error";
   } catch (e) {
     $("run-status").textContent = `Request failed: ${e}`;
     $("run-status").className = "hint error";
@@ -657,6 +625,37 @@ $("run").addEventListener("click", async () => {
     $("run").disabled = false;
   }
 });
+
+// Show a finished run (from the Create-problem panel) on the map and in the side panels.
+// Returns true if there was something to show.
+function applyRun(data) {
+  const log = $("log");
+  log.textContent = (data.log || []).join("\n");
+  log.scrollTop = log.scrollHeight;
+
+  if (!data.snapshots || !data.snapshots.length) {
+    $("run-status").textContent = `No plan found. ${(data.summary && data.summary.failure_reason) || ""}`;
+    $("run-status").className = "hint error";
+    return false;
+  }
+
+  pause();
+  allKnownEdges = new Set();
+  roadMeta = {};
+  frames = data.snapshots;
+  runPlans = data.plans || [];
+  setReplanTicks();
+  showFrame(0);
+  play();
+
+  const s = data.summary;
+  $("run-status").textContent =
+    `${s.status} — ${s.actions_executed} actions, ${s.replans_triggered} replan(s), ` +
+    `${s.anomalies.length} anomal${s.anomalies.length === 1 ? "y" : "ies"}. ` +
+    (s.failure_reason ? `Reason: ${s.failure_reason}` : "");
+  $("run-status").className = s.status === "SUCCESS" ? "hint ok" : "hint error";
+  return true;
+}
 
 // ------------------------------------------------------------------
 // Replan markers on the timeline (added)
@@ -755,19 +754,32 @@ async function postJson(url, body) {
   return data;
 }
 
+// "Load .pddl file…": read the file and fill the Create-problem panel with it.
+// Nothing is saved or run until the contents have been confirmed there.
 $("problem-upload").addEventListener("click", () => $("problem-file").click());
 $("problem-file").addEventListener("change", async () => {
   try {
     const f = await readChosenFile($("problem-file"));
-    const data = await postJson("/api/upload-problem", { filename: f.name, text: f.text });
-    await loadProblems(data.id);
-    $("run-status").textContent = data.message + (data.upgraded ? " (road distances, speeds and a grid were added)" : "");
-    $("run-status").className = "hint ok";
+    await window.CreateProblem.loadText(f.text, f.name);
   } catch (e) {
     $("run-status").textContent = `Could not load that problem: ${e.message}`;
     $("run-status").className = "hint error";
   }
   $("problem-file").value = "";
+});
+
+// "Edit in creator": send the selected problem's file to the Create-problem panel.
+$("problem-edit").addEventListener("click", async () => {
+  if (!currentProblem) return;
+  try {
+    const res = await fetch(`/api/problem-text/${currentProblem}`);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Request failed");
+    await window.CreateProblem.loadText(data.text, `${currentProblem}.pddl`);
+  } catch (e) {
+    $("run-status").textContent = `Could not open that problem: ${e.message}`;
+    $("run-status").className = "hint error";
+  }
 });
 
 $("plan-upload").addEventListener("click", () => $("plan-file").click());
@@ -783,106 +795,14 @@ $("plan-file").addEventListener("change", async () => {
 });
 
 // ------------------------------------------------------------------
-// Anomaly builder: offers only valid choices for this problem and adds a
-// correctly formatted line to the "Manual anomalies" box (added)
-// ------------------------------------------------------------------
-
-let newPackageCounter = 1;
-
-function abSelect(id, labelText, options) {
-  const label = document.createElement("label");
-  label.htmlFor = id;
-  label.textContent = labelText;
-  const select = document.createElement("select");
-  select.id = id;
-  for (const [value, text] of options) {
-    const opt = document.createElement("option");
-    opt.value = value;
-    opt.textContent = text;
-    select.appendChild(opt);
-  }
-  return [label, select];
-}
-
-function renderAnomalyBuilder() {
-  const box = $("ab-fields");
-  box.innerHTML = "";
-  $("ab-error").textContent = "";
-  if (!problemInfo) return;
-  const info = problemInfo;
-  const locs = (info.locations || []).slice().sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
-  const type = $("ab-type").value;
-  const parts = [];
-
-  if (type === "road_closure") {
-    const roads = (info.roads || []).filter(r => !r.closed)
-      .map(r => [`${r.from}:${r.to}`, `${r.from} ↔ ${r.to}` + (r.distance != null ? ` (${r.distance} mi)` : "")]);
-    parts.push(...abSelect("ab-road", "Road", roads));
-  } else if (type === "truck_breakdown") {
-    parts.push(...abSelect("ab-truck", "Truck", (info.all_trucks || []).map(t => [t, t])));
-  } else if (type === "new_delivery") {
-    const label = document.createElement("label");
-    label.htmlFor = "ab-pkg";
-    label.textContent = "New package name";
-    const input = document.createElement("input");
-    input.type = "text";
-    input.id = "ab-pkg";
-    input.value = `package_new${newPackageCounter}`;
-    parts.push(label, input);
-    parts.push(...abSelect("ab-origin", "From", locs.map(l => [l, l])));
-    parts.push(...abSelect("ab-dest", "To", locs.map(l => [l, l])));
-  } else if (type === "deadline_change") {
-    parts.push(...abSelect("ab-package", "Package", (info.all_packages || []).map(p => [p, p])));
-    parts.push(...abSelect("ab-deadline", "New deadline", (info.time_steps || []).map(t => [t, `${t} (hour ${t.slice(1)})`])));
-  }
-  parts.forEach(p => box.appendChild(p));
-  if ($("ab-dest") && locs.length > 1) $("ab-dest").value = locs[1];
-}
-
-$("ab-type").addEventListener("change", renderAnomalyBuilder);
-
-$("ab-add").addEventListener("click", () => {
-  const err = $("ab-error");
-  err.textContent = "";
-  const type = $("ab-type").value;
-  const step = $("ab-step").value.trim();
-  const info = problemInfo || {};
-
-  if (!/^\d+$/.test(step) || Number(step) < 1) { err.textContent = "Step must be a whole number, 1 or more."; return; }
-  if (planSource() === "load" && planLength && Number(step) > planLength) {
-    err.textContent = `This plan has ${planLength} actions, so step ${step} would never happen.`;
-    return;
-  }
-  const existing = $("anomaly-input").value.split("\n").map(s => s.trim()).filter(Boolean);
-  if (existing.some(line => line.split(":")[1] === step)) { err.textContent = `Step ${step} already has an anomaly.`; return; }
-
-  let line = "";
-  if (type === "road_closure") {
-    if (!$("ab-road") || !$("ab-road").value) { err.textContent = "This problem has no open roads."; return; }
-    line = `road_closure:${step}:${$("ab-road").value}`;
-  } else if (type === "truck_breakdown") {
-    if ((info.all_trucks || []).length < 2) { err.textContent = "Needs at least 2 trucks: the last truck cannot break down."; return; }
-    line = `truck_breakdown:${step}:${$("ab-truck").value}`;
-  } else if (type === "new_delivery") {
-    const pkg = $("ab-pkg").value.trim();
-    if (!/^[a-z][a-z0-9_]*$/.test(pkg)) { err.textContent = "Package name: lowercase letters, digits and _ (start with a letter)."; return; }
-    if ((info.all_packages || []).includes(pkg) || existing.some(l => l.split(":")[2] === pkg)) {
-      err.textContent = `A package named ${pkg} already exists.`; return;
-    }
-    if ($("ab-origin").value === $("ab-dest").value) { err.textContent = "From and To must be different."; return; }
-    line = `new_delivery:${step}:${pkg}:${$("ab-origin").value}:${$("ab-dest").value}`;
-    newPackageCounter += 1;
-  } else if (type === "deadline_change") {
-    line = `deadline_change:${step}:${$("ab-package").value}:${$("ab-deadline").value}`;
-  }
-
-  $("anomaly-input").value = [...existing, line].join("\n");
-  renderAnomalyBuilder();
-});
-
-// ------------------------------------------------------------------
 // Boot
 // ------------------------------------------------------------------
+
+window.TrucksApp = {
+  applyRun,
+  refreshProblemList,
+  setStatus(text, cls) { $("run-status").textContent = text; $("run-status").className = "hint " + (cls || ""); },
+};
 
 fitCanvas();
 loadProblems();
